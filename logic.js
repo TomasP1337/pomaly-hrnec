@@ -165,21 +165,64 @@ function recSteps(r, mode, adj = 1) {
   const S = [], two = s => { const [h, d] = s.split('|'); return { h, d: d ? [d] : [], disp: {} }; };
   const p = mode === 'HI' && r.hi ? 'HI' : r.p, st = p === 'STEAM';
   const h = recTime(r, mode, adj);
-  r.prep.forEach(x => S.push(two(x)));
+  // pojmenuje část postupu; kopíruje, aby se společné kroky neměnily
+  const mark = g => S.forEach((x, i) => { if (!x.g) S[i] = { ...x, g }; });
+  r.prep.forEach(x => S.push(two(x))); mark('Příprava');
   if (st) S.push(RACK);
   if (r.br) S.push(INSERT, ...brownSteps(r.br[0], r.br[1], r.br[2]));
+  mark('Opékání');
   r.put.forEach(x => S.push(two(x)));
   if (!r.br) S.push(st ? { ...INSERT, h: 'Zapoj hrnec', d: ['Nádoba musí být uvnitř.'] } : INSERT);
+  mark('Do hrnce');
   if (!st) S[S.length - 1].d = [...S[S.length - 1].d, 'Pak přiklop.'];
   S.push(...(st ? steamSteps(h) : slowSteps(p, h)));
+  mark('Zapnutí hrnce');
   const total = st ? h : h * 60;
   (r.ev || []).forEach(([left, t]) => { const x = two(t); S.push({ h: cap(x.h), d: [...x.d, 'Pak zase rychle přiklop.'], disp: { p, M: left }, at: Math.max(0, total - left), ev: 1 }); });
   S.push(endStep(p, h, r.safe, r.safe === 71 ? 'Maso' : r.safe === 74 ? 'Drůbež' : r.g === 7 ? 'Ryba' : 'Maso'));
+  mark('Během vaření');
   const th = r.thick ? thickSteps(r.thick) : [], at = r.thickAt || 0;
   r.fin.forEach((x, i) => { if (i === at) S.push(...th); S.push(two(x)); });
   if (at >= r.fin.length) S.push(...th);
-  S.push({ ...OFF, end: 1 });
+  S.push({ ...OFF, end: 1 }); mark('Nakonec');
   return S;
+}
+// Suroviny, o kterých krok mluví, ať u něj stojí množství. Každá se ukáže jen při chystání a pak když jde do hrnce.
+const bare = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const STEM = { mrkev: 'mrk(ev|v)', cesnek: 'cesne', vejce: 'vejc?e?c', pepr: 'pepr(?!i)', kopr: 'kopr(?!i)', vino: 'vin(o|a|em|u)\\b', ocet: 'oc(et|t)', hrasek: 'hras', ryze: 'ryz', cibule: 'cibul(?!k)', rajcata: 'rajca?t', porek: 'por(ek|k)', chleb: 'chl', petrzel: 'petrzel(?!k)', petrzele: 'petrzel(?!k)', kroupy: 'krou?p', mouka: 'mou(k|ce)', cukr: '(?<!mouckov\\w+ )cukr', cukru: 'cukr', platy: 'plat(y|u)\\b', koreni: '(nove|cele|kari) koreni', maso: 'mas(o|a|em|u)\\b', zeli: 'zeli', kimchi: 'kimchi', orechy: 'orech', orisek: 'oris', houby: 'hou?b', medu: 'med', med: 'med(u|em)?\\b', mata: 'mat(a|u|y|ou)\\b', pasta: 'past(a|u|y|ou)\\b', lilek: 'lil(ek|k)', olej: 'olej', kmin: 'kmin', baby: 'spenat', jablka: 'jabl', sul: 'sol\\b', sunka: 'sun(k|e)', fazole: 'fazol(?!k)' };
+const stems = x => x.n.toLowerCase().replace(/\(.*?\)/g, '').split(/ nebo | a |, /).map(part => {
+  const w = part.trim().split(' '), cut = w.findIndex(q => /^(v|ve|na|bez|do|ke|k|s|se|z|ze)$/.test(q)), core = cut > 0 ? w.slice(0, cut) : w;
+  if (/omáčka$/.test(core[core.length - 1])) return bare(core[0]).slice(0, 5);
+  if (core[0] === 'moučkový') return 'mouckov';
+  const n = bare(core.find(q => !/[ýáéí]$/.test(q) || /^(koření|zelí|kimchi)$/.test(q)) || core[0]);
+  return STEM[n] || n.replace(/(ek|ec)$/, '').replace(/[aeiouy]+$/, '');
+}).filter(s => s.length > 2);
+// souhrnná slova v postupu: zelenina, koření, bylinky
+const GROUP = [
+  ['zelenin', x => x.a === 'z' && /mrkev|mrkve|celer|cibul|šalotk|petržel(?!k)|pastin|pórek|brambor|česnek|zázvor|paprik|cuket|lil(ek|k)|dýn|rajčat/.test(x.n)],
+  ['koreni', x => 'do'.includes(x.a) && /kmín|koriandr|paprika|chilli|kurkum|skořic|kardamom|celý pepř|nové koř|bobkov|hřebíč|garam|oregan|majorán|muškát|fenykl|badyán|pískavic|kari koř|perník|jalovec|kajensk|vůní|mletý zázvor|tymián|semínka/.test(x.n)],
+  ['bylin', x => /tymián|rozmar|bobkov|petrželk|máta|šalvěj|bazalk|pažitk/.test(x.n) || x.a === 'z' && x.n === 'koriandr']
+];
+function needs(r, serv, L) {
+  const T = L.map(s => s.press || s.end || s.fin ? '' : bare(s.h + '. ' + s.d.join(' '))), out = L.map(() => []);
+  for (const x of ings(r, serv)) {
+    if (!x.q || x.a === 'p') continue;
+    let alt = stems(x).join('|');
+    if (x.a === 'm') { if (!/slanin|špek|choriz|šunk|klobás|čabajk/.test(x.n)) alt += '|mas(o|a|em|u)\\b'; if (/kuř/.test(x.n)) alt += '|kur(e|at)|stehn'; if (/hověz/.test(x.n)) alt += '|hovez(i|iho)\\b'; }
+    for (const [w, f] of GROUP) if (f(x)) alt += '|' + w;
+    if (!alt) continue;
+    const re = new RegExp('\\b(' + alt + ')');
+    // jen část suroviny: číslo, půlka nebo zbytek těsně před jejím jménem
+    const part = x.a !== 'm' && stems(x).length && T.some(t => new RegExp('(\\b(\\d+ ?(g|ml|lzic\\w*|lzick\\w*|strouzk\\w*)|dv[ae] lzice|tri lzice|lzic[ei]|lzick[uy]|pul(k|c)\\w*|polovin\\w*|tretin\\w*|zby\\w*|odloz\\w*|troch\\w*|kousek|par)\\b)( \\w+)? (' + stems(x).join('|') + ')').test(t));
+    const hit = f => T.findIndex((t, i) => f(L[i].g) && re.test(t));
+    const p = hit(g => g === 'Příprava'), c = x.a === 'm' && p >= 0 ? -1 : hit(g => g !== 'Příprava');
+    // tuk na opékání patří ke kroku, kde se dává do nádoby
+    const o = p < 0 && c < 0 && /olej|sádlo/.test(x.n) ? L.findIndex(s => s.h.startsWith('Přidej tuk')) : -1;
+    if (o >= 0) out[o].push({ n: x.n, t: amount(x.q, x.u) });
+    if (o < 0 && p < 0 && c < 0) { const k = T.findIndex((t, i) => L[i].g === 'Do hrnce' && /vsechn/.test(t)); if (k >= 0) out[k].push({ n: x.n, t: amount(x.q, x.u) }); }
+    for (const i of new Set([p, c])) if (i >= 0) out[i].push({ n: x.n, t: (part ? 'celkem ' : '') + amount(x.q, x.u) });
+  }
+  return out;
 }
 function recTime(r, mode, adj = 1) {
   const p = mode === 'HI' && r.hi ? 'HI' : r.p;

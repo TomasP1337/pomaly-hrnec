@@ -1,5 +1,5 @@
 // Uloží aplikaci do telefonu, aby fungovala bez internetu. Při každé změně souborů zvyš číslo.
-const V = 'hrnec-2';
+const V = 'hrnec-3';
 const FILES = ['./', 'index.html', 'data.js', 'recipes.js', 'logic.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('hrnec-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));

@@ -15,23 +15,23 @@
 <link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;
-  --bg:light-dark(#fff,#10200f);--ink:light-dark(#19341a,#f3f6ee);--dim:light-dark(#536052,#b3c0ae);
+  --bg:light-dark(#fff,#10200f);--ink:light-dark(#19341a,#f3f6ee);--dim:light-dark(#3f4d3e,#c3cfbe);
   --fill:light-dark(#edf1e8,#1d321d);--line:light-dark(#d5dccf,#30472f);
   --leaf:#78a22f;--link:light-dark(#4a6b16,#aed068);--deep:light-dark(#19341a,#234722);--bar:light-dark(rgba(255,255,255,.86),rgba(16,32,15,.86))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:light-dark(#d3d6d4,#4d534f);color:var(--ink);font:1.125rem/1.45 "Avenir Next","Century Gothic",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:light-dark(#d3d6d4,#4d534f);color:var(--ink);font:1.1875rem/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 button,textarea,input{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
 button:active{opacity:.6}
 :focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
-h1{font-size:2.125rem;line-height:1.1;letter-spacing:-.02em;font-weight:600;text-wrap:balance}
-h2{font-size:1.4375rem;line-height:1.2;letter-spacing:-.01em;font-weight:600}
+h1{font-size:2.125rem;line-height:1.15;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+h2{font-size:1.5rem;line-height:1.2;letter-spacing:-.01em;font-weight:700}.gh{margin-top:30px}
 h3{font-size:1.125rem;font-weight:700}
-small{font-size:1rem;line-height:1.4;color:var(--dim)}
+small{font-size:1.0625rem;line-height:1.4;color:var(--dim)}
 a{color:var(--link)}
 
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -66,9 +66,16 @@ textarea:focus-visible{outline:0}.ask:focus-within{box-shadow:0 0 0 2px var(--le
 
 .row{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}.row b{flex:1;font-weight:600;line-height:1.3}.row b small{display:block;font-weight:400}
-.row span{color:var(--dim);font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row b{font-size:1.1875rem}.row span{color:var(--dim);font-size:1.0625rem;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:12px -20px 6px;padding:3px 20px}
-.chips::-webkit-scrollbar{display:none}
+.chips::-webkit-scrollbar{display:none}.chips:empty{display:none}
+#find{width:100%;min-height:54px;margin-top:14px;padding:0 16px;border:0;border-radius:14px;background:var(--fill);appearance:none;-webkit-appearance:none}#find::placeholder{color:var(--dim);opacity:1}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.tiles button{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-height:80px;padding:11px 14px;border-radius:16px;background:var(--fill);text-align:left}
+.tiles b{font-size:1.1875rem;line-height:1.2;font-weight:700}
+.pick{display:flex;align-items:center;gap:12px;margin-top:16px}.pick span{flex:none;color:var(--dim)}
+.pick select{flex:1;min-width:0;min-height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--fill);color:var(--ink);font:inherit;font-weight:600}
+.pick option,.pick optgroup{background:Canvas;color:CanvasText}
 .chips button{flex:none;min-height:46px;padding:0 16px;border-radius:14px;background:var(--fill);font-weight:600;font-size:1rem}
 .chips [aria-pressed=true],.seg [aria-pressed=true]{background:var(--deep);color:#fff}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:14px;padding:3px;margin-top:16px}
@@ -82,7 +89,7 @@ textarea:focus-visible{outline:0}.ask:focus-within{box-shadow:0 0 0 2px var(--le
 /* kdy začít a kdy jíst: hlavní odpověď pomalého hrnce */
 .when{background:var(--deep);color:#fff;margin:20px -20px 0;padding:18px 20px 16px}
 .when .t{display:grid;grid-template-columns:auto minmax(12px,1fr) auto;align-items:end;gap:10px}
-.when .t small{color:#d3dfcb;display:block}.when .t b{display:block;font-size:clamp(2.375rem,12.5vw,3.5rem);line-height:1;letter-spacing:-.045em;font-weight:600;font-variant-numeric:tabular-nums}
+.when .t small{color:#d3dfcb;display:block}.when .t b{display:block;font-size:clamp(2.25rem,11.4vw,3.375rem);line-height:1;letter-spacing:-.045em;font-weight:600;font-variant-numeric:tabular-nums}
 .when .t div:last-child b{color:#f9eaa4}
 .when .t hr{border:0;height:4px;margin:0 0 16px;border-radius:2px;background:var(--leaf)}
 .when .e{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
@@ -130,14 +137,20 @@ details p{color:var(--dim);padding-bottom:12px}details .go{margin:4px 0 14px}
 #grab::before{content:"";position:absolute;left:50%;top:8px;width:38px;height:5px;border-radius:3px;background:var(--line);transform:translateX(-50%)}
 #grab button{min-height:46px;font-weight:600;color:var(--link)}#cnt{color:var(--dim);font-size:1rem}
 #body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#body .in{padding-top:6px;padding-bottom:26px}
+#body .in{padding-top:16px;padding-bottom:26px}
 #foot{padding:12px 20px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;width:100%;max-width:600px;margin:auto;border-top:1px solid var(--line)}
 #foot .go,#foot .sec{flex:1;min-height:58px;border-radius:16px}#foot .back{width:58px;min-height:58px;border-radius:16px;background:var(--fill);flex:none;font-size:1.5rem}
-.steps button{display:block;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line);line-height:1.3}
-.steps li:last-child button{border:0}.steps .m{font-weight:700}.steps small{display:block;font-weight:400;margin-top:2px}
-.do{font-size:2rem;line-height:1.12;letter-spacing:-.02em;font-weight:600;text-wrap:balance}
-.why{margin-top:12px}.why p+p{margin-top:9px}
-.nxt{margin-top:26px;color:var(--dim)}
+.ph{font-size:1.25rem;color:var(--link);margin:28px 0 2px}
+.steps button{display:block;width:100%;text-align:left;padding:12px 0;font-weight:600;line-height:1.35}
+.steps small{display:block;font-weight:400;margin-top:3px;line-height:1.45}.steps em{display:block;font-style:normal;font-weight:700;color:var(--link)}
+.steps .m{background:var(--fill);border-radius:12px;padding:13px 16px;margin:6px 0;font-weight:700}
+.phs{color:var(--link);font-weight:700;margin-bottom:6px}
+.need{background:var(--fill);border-radius:14px;padding:6px 16px;margin-top:16px}
+.need li{display:flex;justify-content:space-between;gap:14px;padding:8px 0}.need b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#bar{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--leaf);transition:width .25s ease-out}
+.do{font-size:2rem;line-height:1.18;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+.why{margin-top:14px;font-size:1.3125rem;line-height:1.5}.why p+p{margin-top:9px}
+.nxt{margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}.nxt small{display:block}
 #clock{background:var(--deep);color:#fff;margin:6px -20px 22px;padding:16px 20px 18px}
 #clock small{color:#d3dfcb;display:block}#clock b{display:block;font-size:4.25rem;line-height:1.05;letter-spacing:-.05em;font-weight:600;color:#f9eaa4;font-variant-numeric:tabular-nums}
 #clock.done{background:var(--leaf);color:#0b1a0b}#clock.done small,#clock.done b{color:#0b1a0b}
@@ -183,7 +196,7 @@ details p{color:var(--dim);padding-bottom:12px}details .go{margin:4px 0 14px}
       <main class="view" id="recipes" hidden><div class="in">
         <h1>Recepty</h1>
         <div class="seg" id="seg"><button data-g="r" aria-pressed="true">Celé recepty</button><button data-g="t" aria-pressed="false">Jen časy</button></div>
-        <div id="gr"><div class="chips" id="chefs"></div><div id="recs"></div></div>
+        <div id="gr"><input id="find" type="search" placeholder="Hledat jídlo nebo surovinu" aria-label="Hledat recept" autocomplete="off" enterkeyhint="search"><label class="pick"><span>Od koho</span><select id="chef"></select></label><div id="recs"></div></div>
         <div id="gt" hidden><div class="chips" id="cats"></div><div id="cat"></div>
           <section><details><summary>Přepočítat recept z plotny nebo trouby</summary>
             <p>Jak dlouho se jídlo dusí nebo peče podle původního receptu?</p>
@@ -226,7 +239,7 @@ details p{color:var(--dim);padding-bottom:12px}details .go{margin:4px 0 14px}
       </nav>
     </div>
     <div class="view" id="sheet" role="dialog" aria-label="Postup" inert>
-      <div id="grab"><button id="close">Zavřít</button><span id="cnt"></span></div>
+      <div id="grab"><button id="close">Zavřít</button><span id="cnt"></span><i id="bar"></i></div>
       <div id="body"></div>
       <div id="foot"></div>
     </div>

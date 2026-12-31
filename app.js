@@ -51,13 +51,14 @@ const recRow = r => `<button class="row" data-r="${r.id}"><b>${r.n}<small>${CHEF
 const ckRow = (attr, on, n, am) => `<button class="ck" role="checkbox" aria-checked="${on}" ${attr}><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></i><span>${esc(n)}</span><em>${am}</em></button>`;
 const same = () => cook && JSON.stringify([cook.S.rec, cook.S.items]) === JSON.stringify([S.rec, S.items]);
 function save() { if (step >= 0) cook = { S: { ...S }, step, base, rang, at: Date.now() }; store.set('cook', cook); drawNow(); }
-const over = () => L.map((s, i) => {
+const over = () => { let g = ''; return L.map((s, i) => {
   if (s.press && !s.t0 && !(s.disp.pre)) return '';
   let k = i; while (s.press && k && L[k - 1].press && !L[k - 1].t0) k--;
-  const D = s.disp, h = s.t0 ? (D.p === 'STEAM' ? `V páře ${mins(cookMin())}` : `${LABEL[D.p]} ${SUB[D.p]}, ${mins(D.M)}`) : s.press && D.p === 'BROWN' && D.pre ? `Brown/Sauté, ${D.T}\u00a0°C` : s.press ? 'Zapni páru' : s.ev ? `Po ${mins(s.at)}: ${s.h[0].toLowerCase() + s.h.slice(1)}` : s.h;
+  const D = s.disp, h = s.t0 ? (D.p === 'STEAM' ? `V páře ${mins(cookMin())}` : `${LABEL[D.p]} ${SUB[D.p]}, ${mins(D.M)}`) : s.press && D.p === 'BROWN' && D.pre ? `Brown/Sauté, ${D.T}\u00a0°C` : s.press ? 'Zapni páru' : s.h;
   if (s.press && D.p === 'WARM') return '';
-  return `<li><button data-s="${k}" class="${s.press || s.t0 || s.ev ? 'm' : ''}">${esc(h)}${!s.press && !s.t0 && s.d.length ? `<small>${esc(s.d.join(' '))}</small>` : ''}</button></li>`;
-}).join('');
+  const head = s.g && s.g !== g ? `<li><h3 class="ph">${g = s.g}</h3></li>` : '', when = s.ev ? `<em>Po ${mins(s.at)}</em>` : '';
+  return `${head}<li><button data-s="${k}" class="${s.press || s.t0 ? 'm' : ''}">${when}${esc(h)}${!s.press && !s.t0 && s.d.length ? `<small>${esc(s.d.join(' '))}</small>` : ''}</button></li>`;
+}).join(''); };
 
 /* ---------- kdy začít, kdy jíst ---------- */
 function whenHtml() {
@@ -136,9 +137,9 @@ function drawNow() {
 }
 function resume() { S = { ...cook.S }; step = cook.step; base = cook.base; rang = cook.rang; build(); render(); openSheet(); }
 
-let tab = 'home', chef = '';
+let tab = 'home', chef = '', kind = -1, find = '';
 function showPanel() {
-  const c = L[step], on = open ? !!(step < 0 || c && c.at == null && (c.press || c.disp.p)) : tab === 'home';
+  const c = L[step], on = open ? !!(step < 0 && !S.rec || c && c.at == null && (c.press || c.disp.p)) : tab === 'home';
   $('app').classList.toggle('np', !on);
   if (!open && !raf) { y = H(); place(); }
 }
@@ -150,9 +151,19 @@ function goTab(t) {
   showPanel();
 }
 function drawRecs() {
-  $('chefs').innerHTML = [['', 'Všechno'], ...Object.entries(CHEFS).map(([k, c]) => [k, c.n])].map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === chef}">${n}</button>`).join('');
-  $('recs').innerHTML = (chef ? `<small style="display:block;margin-top:12px">${CHEFS[chef].note}</small>` : '') + RG.map((g, i) => { const a = REC.filter(r => r.g === i && (!chef || r.c === chef)); return a.length ? `<h2 style="margin-top:28px">${g}</h2>${a.map(recRow).join('')}` : ''; }).join('');
+  const n = f => REC.filter(f).length, opt = (v, t, c) => `<option value="${v}"${v === chef ? ' selected' : ''}>${t} (${c})</option>`;
+  const own = ['C', 'L', 'G'], by = Object.keys(CHEFS).filter(k => !own.includes(k)).sort((a, b) => CHEFS[a].n.localeCompare(CHEFS[b].n, 'cs'));
+  $('chef').innerHTML = opt('', 'Od všech', REC.length) + opt('*', 'Psané přímo pro pomalý hrnec', n(isSlow)) + own.map(k => opt(k, CHEFS[k].n, n(r => r.c === k))).join('') + `<optgroup label="Kuchaři">${by.map(k => opt(k, CHEFS[k].n, n(r => r.c === k))).join('')}</optgroup>`;
+  const w = bare(find).split(/\s+/).filter(Boolean).map(x => x.length > 4 ? x.slice(0, -1) : x);
+  const mine = REC.filter(r => (!chef || (chef === '*' ? isSlow(r) : r.c === chef)) && w.every(x => (HAY[r.id] ??= bare(r.n + ' ' + CHEFS[r.c].n + ' ' + r.ing.split(';').map(x => x.replace(/=.*/, '')).filter(x => !/vývar/.test(x)).join(' '))).includes(x))), has = RGO.filter(g => mine.some(r => r.g === g));
+  if (kind >= 0 && !has.includes(kind) && !w.length) kind = -1;
+  // bez hledání a bez kuchaře se nejdřív vybírá druh jídla
+  const tiles = kind < 0 && !w.length && !chef, show = w.length ? has : has.filter(g => kind < 0 || g === kind);
+  $('recs').innerHTML = !mine.length ? '<p class="lead" style="margin-top:22px">Nic takového tu není. Zkus jiné slovo nebo vyber „Od všech“.</p>' :
+    tiles ? `<div class="tiles">${has.map(g => `<button data-g="${g}"><b>${RG[g]}</b><small>${rcp(mine.filter(r => r.g === g).length)}</small></button>`).join('')}</div>` :
+    (kind >= 0 && !w.length ? '<button class="plain" data-g="-1" style="margin-top:12px">‹ Všechny druhy</button>' : '') + show.map(g => `<h2 class="gh">${RG[g]}</h2>${mine.filter(r => r.g === g).map(recRow).join('')}`).join('');
 }
+const HAY = {}, rcp = n => n + (n === 1 ? ' recept' : n < 5 ? ' recepty' : ' receptů');
 function drawCats() {
   $('cats').innerHTML = CATS.map((c, i) => `<button data-c="${i}" aria-pressed="${i === cat}">${c}</button>`).join('');
   $('cat').innerHTML = DB.filter(d => d.cat === cat).map(d => `<button class="row" data-id="${d.id}"><b>${d.n}</b><span>${d.prog ? SUB[d.prog] + ' ' + hod(d.h) : cat === 6 ? d.st + ' min' : [d.lo && 'LO ' + hod(d.lo), d.hi && 'HI ' + hod(d.hi)].filter(Boolean).join(', ')}</span></button>`).join('') +
@@ -191,7 +202,7 @@ function buy() {
 /* ---------- přehled jídla ---------- */
 function openRec(id, people) {
   const r = RBY[id];
-  S = { items: [], text: '', rec: id, serv: r.fix ? r.serv : Math.min(r.max || 8, people || store.get('people', 4)), off: ings(r, 1).map(i => i.a === 'd' ? 1 : 0) };
+  S = { items: [], text: '', rec: id, serv: r.fix || !people ? r.serv : Math.min(r.max || 8, people), off: ings(r, 1).map(i => i.a === 'd' ? 1 : 0) };
   step = -1; base = null; build(); render(); openSheet();
 }
 const modeSeg = (lo, hi, m) => `<div class="seg" role="group" aria-label="Rychlost"><button data-mode="LO" aria-pressed="${m !== 'HI'}">LO, pomalu<small>${lo}</small></button><button data-mode="HI" aria-pressed="${m === 'HI'}">HI, rychleji<small>${hi}</small></button></div>`;
@@ -202,14 +213,14 @@ function renderRec() {
   $('body').innerHTML = `<div class="in"><h1>${r.n}</h1><p class="lead">${cap(c.by)}</p>
     ${r.hi ? modeSeg(hod(recTime(r, 'LO', adj[r.id])), hod(recTime(r, 'HI', adj[r.id])), S.mode) : `<p style="margin-top:14px"><b>${r.p === 'STEAM' ? 'STEAM, ' + mins(r.h) : r.p + ', ' + hod(recTime(r, '', adj[r.id]))}</b></p>`}
     ${r.p === 'STEAM' ? '' : '<div class="when" id="when"></div>'}
-    <div class="pair"><span>${r.fix ? 'Počet porcí' : 'Pro kolik lidí'}</span>${r.fix ? `<b>${r.serv}</b>` : '<div class="stp" id="ppl"></div>'}</div>
-    ${r.p === 'STEAM' ? '' : potHtml(v, [v.m && ['m', 'Maso'], v.z && ['z', r.g === 6 ? 'Ovoce a zbytek' : r.g === 4 || /čočka|hrách|fazole|cizrna/.test(r.ing) ? 'Zelenina a luštěniny' : 'Zelenina'], v.t && ['t', 'Tekutina a omáčka']].filter(Boolean))}
-    <h2 style="margin-top:32px">Co koupit</h2><small>Zaškrtnuté se přidá do nákupu. Co máš, odškrtni.</small>
+    <div class="pair"><span>Počet porcí</span>${r.fix ? `<b>${r.serv}</b>` : '<div class="stp" id="ppl"></div>'}</div>
+    ${r.p === 'STEAM' ? '' : v.sum > 5.2 ? '<p class="note">Tolik se do hrnce nevejde. Uber porce.</p>' : v.sum < 1.2 && r.g !== 6 ? '<p class="note">Je toho málo, zkontroluj jídlo o hodinu dřív.</p>' : ''}
+    <h2 style="margin-top:36px">Suroviny</h2><small>Zaškrtnuté se přidá do nákupu.</small>
     <div>${block('mzlo')}</div>${sideB ? `<h3 class="gt">${AISLE.p}</h3><div>${sideB}</div>` : ''}
     <h3 class="gt">${AISLE.d}</h3><div>${block('d')}</div>
     <h2 style="margin-top:32px">Postup</h2><ol class="steps">${over()}</ol>
-    <div class="src"><small>${c.note}</small>${r.note ? `<small>${r.note}</small>` : ''}${url ? `<small><a href="${url}" target="_blank" rel="noopener">${r.url ? 'Původní recept' : 'Knížka receptů GreenPan (anglicky)'}</a></small>` : ''}</div></div>`;
-  if ($('ppl')) stepper('ppl', S.serv, 1, r.max || 8, 1, '', n => { S.serv = n; S.added = 0; store.set('people', n); keep(); });
+    <div class="src">${recNote(r) ? `<small>${recNote(r)}</small>` : ''}${r.note ? `<small>${r.note}</small>` : ''}${url ? `<small><a href="${url}" target="_blank" rel="noopener">${r.url ? 'Původní recept' : 'Knížka receptů GreenPan (anglicky)'}</a></small>` : ''}</div></div>`;
+  if ($('ppl')) stepper('ppl', S.serv, 1, r.max || Math.max(8, r.serv), 1, '', n => { S.serv = n; S.added = 0; keep(); });
   $('foot').innerHTML = `<button class="sec" id="buy">${S.added ? 'Otevřít nákup' : 'Dát do nákupu'}</button><button class="go" id="nx">Začít vařit</button>`;
 }
 function renderPlan() {
@@ -240,19 +251,20 @@ function renderPlan() {
 /* ---------- postup ---------- */
 function render() {
   const cur = L[step];
-  $('cnt').textContent = cur ? `${step + 1} z ${L.length}` : '';
+  $('cnt').textContent = cur ? `Krok ${step + 1} z ${L.length}` : '';
+  $('bar').style.width = cur ? (step + 1) / L.length * 100 + '%' : '0';
   if (!cur) {
     S.rec ? renderRec() : renderPlan(); drawWhen();
     const M = cookMin(), p = S.rec ? L.find(s => s.t0).disp.p : P.p; drawPanel({ p, M: p === 'STEAM' ? Math.max(10, M) : M });
     if (same() && step < 0) $('nx').textContent = 'Pokračovat';
   } else {
     drawPanel(cur.disp, cur.press);
-    const nx = L[step + 1], t0 = L.find(s => s.t0), after = step > L.indexOf(t0);
-    $('body').innerHTML = `<div class="in">${cur.at != null ? '<div id="clock"></div>' : ''}<p class="do" aria-live="polite">${esc(cur.h)}</p><div class="why">${cur.d.map(x => `<p>${esc(x)}</p>`).join('')}</div>
+    const nx = L[step + 1], t0 = L.find(s => s.t0), after = step > L.indexOf(t0), need = S.rec ? needs(RBY[S.rec], S.serv, L)[step] : [];
+    $('body').innerHTML = `<div class="in">${cur.at != null ? '<div id="clock"></div>' : ''}${cur.g ? `<p class="phs">${cur.g}</p>` : ''}<p class="do" aria-live="polite">${esc(cur.h)}</p>${need.length ? `<ul class="need">${need.map(x => `<li><span>${esc(x.n)}</span><b>${x.t}</b></li>`).join('')}</ul>` : ''}<div class="why">${cur.d.map(x => `<p>${esc(x)}</p>`).join('')}</div>
       ${cur.at != null && base ? `<div class="pair"><span>Zapnuto v</span><div class="stp" id="bs"></div></div>` : ''}
       ${cur.end && t0.disp.p !== 'STEAM' && 'LOHI'.includes(t0.disp.p) ? '<h3 class="gt">Jak to dopadlo?</h3><div class="chips"><button data-f="1.12">Bylo to tvrdé</button><button data-f="1">Akorát</button><button data-f="0.88">Rozvařené</button></div><small id="fb"></small>' : ''}
       ${cur.end ? '<p style="margin-top:22px"><button class="plain" data-w>Jak umýt nádobu</button></p>' : ''}
-      ${nx ? `<p class="nxt">Potom: ${esc(nx.h)}</p>` : ''}
+      ${nx ? `<p class="nxt"><small>Potom</small>${esc(nx.h)}</p>` : ''}
       ${after && base && !cur.end && t0.disp.p !== 'STEAM' ? '<p class="nxt">Appku můžeš zavřít. Na úvodní stránce uvidíš, kdy bude hotovo.</p>' : ''}</div>`;
     if ($('bs')) stepper('bs', 0, -600, 120, 5, '', d => { base = S.b0 + d * 6e4; rang = -1; tick(); save(); }, d => clock((S.b0 ??= base) + d * 6e4), () => S.b0 = base);
     $('foot').innerHTML = `<button class="back" id="bk" aria-label="Zpět">‹</button><button class="go" id="nx">${cur.end ? 'Hotovo' : cur.t0 ? (cur.press ? 'Hrnec běží' : 'Preheat zmizel') : cur.press ? 'Mám ťuknuto' : 'Další'}</button>`;
@@ -372,7 +384,9 @@ $('body').addEventListener('click', e => {
 });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goTab(b.dataset.tab); });
 $('pages').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) openRec(b.dataset.r); });
-$('chefs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { chef = b.dataset.k; const x = $('chefs').scrollLeft; drawRecs(); $('chefs').scrollLeft = x; } });
+$('recs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { kind = +b.dataset.g; drawRecs(); $('recipes').scrollTop = 0; } });
+$('find').addEventListener('input', e => { find = e.target.value; drawRecs(); });
+$('chef').addEventListener('change', e => { chef = e.target.value; drawRecs(); });
 $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.dataset.g === 't'; $('gt').hidden = !t; $('gr').hidden = t; $('seg').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); });
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) shopAct(b.dataset.x); else { const on = b.getAttribute('aria-checked') !== 'true'; shop.forEach(x => { if (key(x) === b.dataset.k) x.ok = on; }); drawShop(); } });
 $('addf').addEventListener('submit', e => { e.preventDefault(); const n = $('addi').value.trim(); if (!n) return; shop.push({ a: 'o', n, q: 0, u: '', r: '' }); $('addi').value = ''; gone = null; drawShop(); });
