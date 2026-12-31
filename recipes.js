@@ -8,6 +8,7 @@ const CHEFS = {
   J: { n: 'Jamie Oliver', by: 'podle Jamieho Olivera', note: 'Jamie recept napsal přímo pro pomalý hrnec a zkoušel ho v 6,5l. Čas je jeho, opékání je převedené z pánve do hrnce.' },
   P: { n: 'Zdeněk Pohlreich', by: 'podle Zdeňka Pohlreicha', note: 'Původní recept je na plotnu. Nastavení a čas pro pomalý hrnec dopočítala aplikace.' },
   R: { n: 'Gordon Ramsay', by: 'podle Gordona Ramsayho', note: 'Původní recept je do trouby. Nastavení a čas pro pomalý hrnec dopočítala aplikace.' },
+  B: { n: 'BBC Good Food', by: 'podle BBC Good Food', note: 'Recept je napsaný přímo pro pomalý hrnec a čas je z něj. Opékání je převedené z pánve do hrnce.' },
   C: { n: 'Česká klasika', by: 'česká klasika', note: 'Běžný domácí recept s obvyklým časem pro pomalé hrnce.' },
   L: { n: 'Jednoduché', by: 'jednoduché jídlo', note: 'Běžný domácí recept s obvyklým časem pro pomalé hrnce.' }
 };
@@ -106,6 +107,13 @@ const REC = [
     ing: 'm:krůtí prsa s kostí a kůží=1750 g;z:mandarinka=1 ks;z:řapíkatý celer=2 ks;z:mrkev=2 ks;z:cibule=1 ks;z:česnek=1 palička;l:máslo=50 g;o:bílé víno nebo jablečný džus=175 ml;o:kuřecí vývar=500 ml;d:šalvěj a rozmarýn=6 snítek;d:hřebíček=3 ks;d:badyán=1 ks;d:skořice celá=0,5 ks;d:olivový olej=1 lžíce;d:škrob=2 lžíce;d:sůl;d:pepř',
     prep: ['Smíchej máslo s nasekanými bylinkami a mandarinkovou kůrou|Vetři ho pod kůži.', 'Nakrájej zeleninu nahrubo', 'Potři maso olejem, solí a pepřem'],
     put: ['Vlož dolů zeleninu, víno, vývar a koření', 'Polož maso kůží nahoru'], fin: ['Nech maso 15 minut odpočinout', 'Přeceď šťávu a na plotně ji zahusti škrobem'] },
+
+  // ---------- BBC Good Food: psané pro pomalý hrnec ----------
+  { id: 'b-masala', n: 'Kuře tikka masala', c: 'B', g: 2, k: ['stehnarizky', 'rajcata'], rx: '(kur\\w* )?(na )?(tikka|tika|tiki)?( )?mas+al\\w*( (s )?kur\\w*)?|(kur\\w* )?tik+a|kur\\w* (na )?(kari|curry)|(kari|curry) (s )?kur\\w*|butter chicken', url: 'https://bbcgoodfoodme.com/recipes/slow-cooker-chicken-tikka-masala', serv: 4, p: 'LO', h: 6, hi: 4, pm: 25, safe: 74, note: 'Náhradu za pastu doplnila aplikace, v původním receptu není.',
+    ing: 'm:kuřecí stehna bez kosti a kůže=900 g;z:cibule=1 ks;z:česnek=2 stroužky;z:zázvor=20 g;z:koriandr=1 hrst;l:smetana ke šlehání=100 ml;o:pasta tikka masala=3 lžíce;o:rajčatová passata=500 g;o:rajčatový protlak=1 lžíce;o:kardamom celý=5 ks;d:skořice celá=1 ks;d:ocet=1 lžíce;d:hnědý cukr=1 lžíce;d:olej=2 lžíce;d:sůl;d:pepř;p:rýže basmati=300 g;p:limetka;p:placky naan',
+    prep: ['Rozkroj každé stehno na 3 kusy|Osuš je, osol a opepři.', 'Nakrájej cibuli, česnek a zázvor nadrobno', 'Nemáš pastu? Smíchej si koření|2 lžíce garam masaly, lžíci sladké papriky, lžičku kurkumy a 2 lžíce oleje.'],
+    br: [205, 20, ['Opeč kuře dohněda|Na dvě části, ať se nedusí. Hotové dej na talíř.', 'Opékej cibuli, česnek a zázvor 3 minuty|Míchej, ať se česnek nepřipálí.']],
+    put: ['Vlož pastu, passatu, protlak, ocet a cukr|Seškrábni dřevěnou vařečkou, co se připeklo.', 'Vrať kuře, přidej skořici a kardamom a zamíchej'], ev: [[15, 'vmíchej smetanu']], fin: ['Vyndej skořici a kardamom', 'Ochutnej a dolaď solí, cukrem nebo octem', 'Posyp koriandrem a podávej s rýží'], thick: 'Když je omáčka řídká' },
 
   // ---------- Pohlreich, Ramsay ----------
   { id: 'p-hovezi', n: 'Dušené hovězí se zeleninou', c: 'P', g: 0, k: ['hovkostky', 'brambory', 'paprika', 'rajcata'], rx: 'dusen\\w* hovez\\w*', url: PF + 'recepty/dusene-hovezi-se-zeleninou-z-jednoho-hrnce-podle-zdenka-pohlreicha', serv: 4, p: 'LO', h: 8, hi: 5, pm: 20,
